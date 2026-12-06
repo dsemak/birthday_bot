@@ -1,0 +1,6 @@
+{
+  "id": "q1",
+  "from": {"id": 5550001, "is_bot": false, "first_name": "Synthetic"},
+  "chat_instance": "ci",
+  "data": "v1:up"
+}

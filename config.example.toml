@@ -1,0 +1,60 @@
+# Birthday Bot v2 — example configuration.
+#
+# Copy to /etc/birthday_bot/config.toml (or pass --config <path>).
+# Unknown keys are rejected at start. Every key except `maintainers` is
+# optional; the values below are the built-in defaults.
+#
+# Any key can be overridden from the environment as BB__SECTION__KEY,
+# e.g. BB__SCHEDULER__MODE=dry_run or BB__MAINTAINERS=[123456789].
+#
+# Secrets are never stored here. The bot token comes from the BOT_TOKEN
+# environment variable (takes priority) or from `telegram.token_file`,
+# whose permissions must be 0600 or stricter.
+
+# Telegram user ids allowed to use maintainer commands in private chat.
+# Mandatory, no default: an empty list `[]` disables them explicitly.
+maintainers = [123456789]
+
+[telegram]
+# File whose first line is the bot token (mode 0600 or stricter).
+token_file = "/run/secrets/bot_token"
+
+[database]
+path = "/var/lib/birthday_bot/bot.sqlite"
+
+[backup]
+dir = "/var/lib/birthday_bot/backups"
+keep = 14
+max_age_days = 14          # lifetime of deleted data in snapshots
+daily_at_utc = "03:30"     # preferred time; missed snapshots are caught up
+
+[scheduler]
+mode = "live"              # live | dry_run (no sending, rehearsal) | off
+tick_seconds = 60          # 1..=300
+catch_up_days = 1          # 0..=3
+
+[defaults]                 # settings of a new chat
+timezone = "Europe/Moscow" # IANA name
+notify_time = "10:00"      # HH:MM, local time of the chat
+language = "ru"            # ru | en
+
+[limits]
+max_birthdays_per_chat = 500
+max_new_per_hour = 100
+max_import_file_bytes = 262144
+max_import_rows = 500
+dialog_ttl_seconds = 600
+
+[rate_limit]
+per_user_per_minute = 20
+per_user_burst = 10
+per_chat_per_minute = 60
+per_chat_burst = 20
+import_interval_seconds = 300
+
+[retention]
+removed_chat_days = 30
+
+[logging]
+format = "text"            # text | json
+level = "info"             # trace | debug | info | warn | error

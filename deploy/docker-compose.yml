@@ -1,0 +1,81 @@
+# Birthday Bot v2 under Docker Compose.
+#
+# Host preparation (once):
+#   install -d -m 0750 /etc/birthday_bot
+#   cp config.example.toml /etc/birthday_bot/config.toml   # set maintainers;
+#       keep the default paths: database and backups under /var/lib/birthday_bot,
+#       telegram.token_file = "/run/secrets/bot_token"
+#   chown 65532:65532 /etc/birthday_bot/config.toml && chmod 0600 /etc/birthday_bot/config.toml
+#   install -m 0600 -o 65532 -g 65532 /dev/null /etc/birthday_bot/bot_token
+#   # put the token on the first line; the bot refuses modes wider than 0600
+#   install -D -m 0644 deploy/systemd/journald-birthday-bot.conf \
+#       /etc/systemd/journald.conf.d/birthday-bot.conf
+#   systemctl restart systemd-journald   # 30-day retention of container logs
+#
+# First start and every release:
+#   docker compose -f deploy/docker-compose.yml run --rm bot migrate
+#   docker compose -f deploy/docker-compose.yml up -d
+#
+# Alerts come from the external loop on the host
+# (deploy/systemd/birthday-bot-healthcheck.* with the docker drop-in).
+
+name: birthday_bot
+
+services:
+  bot:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: birthday_bot:2.0.0
+    container_name: birthday_bot
+    restart: unless-stopped
+    # tini as PID 1 forwards SIGTERM to the bot and reaps zombies.
+    init: true
+    # The bot needs at most 8 s; keep the grace period >= 10 s.
+    stop_signal: SIGTERM
+    stop_grace_period: 15s
+    user: "65532:65532"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 512m
+    tmpfs:
+      # SQLite may spill temporary tables here.
+      - /tmp:size=64m,mode=1777,noexec,nosuid,nodev
+    volumes:
+      # Database and snapshots (mode 0700 from the image).
+      - bot-data:/var/lib/birthday_bot
+      # Config without secrets, read-only.
+      - type: bind
+        source: ${BB_CONFIG_FILE:-/etc/birthday_bot/config.toml}
+        target: /etc/birthday_bot/config.toml
+        read_only: true
+    secrets:
+      # A file, not an env variable: env values show in `docker inspect`.
+      - bot_token
+    # No published ports: long polling only.
+    healthcheck:
+      # Repeats the image HEALTHCHECK for images built without it.
+      test: ["CMD", "/usr/local/bin/birthday_bot", "--config", "/etc/birthday_bot/config.toml", "healthcheck"]
+      interval: 60s
+      timeout: 10s
+      start_period: 3m
+      retries: 3
+    # Logs carry chat_id/user_id and must not outlive 30 days: Docker's own
+    # drivers rotate only by size, so lines go to the host journal, where
+    # journald-birthday-bot.conf limits retention.
+    logging:
+      driver: journald
+      options:
+        tag: birthday_bot
+
+volumes:
+  bot-data:
+    name: birthday_bot_data
+
+secrets:
+  bot_token:
+    file: ${BB_TOKEN_FILE:-/etc/birthday_bot/bot_token}

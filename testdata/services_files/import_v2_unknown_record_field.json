@@ -1,0 +1,8 @@
+{
+  "format": "birthday_bot",
+  "version": 2,
+  "birthdays": [
+    {"name": "А", "date": "01.01"},
+    {"name": "Б", "date": "02.02", "note": "x"}
+  ]
+}

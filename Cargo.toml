@@ -1,18 +1,44 @@
 [package]
 name = "birthday_bot"
-version = "0.2.0"
+version = "2.0.0"
 edition = "2021"
+rust-version = "1.92"
+resolver = "3"
+description = "Telegram bot that reminds group and private chats about birthdays"
+license = "MIT"
+readme = "README.md"
+publish = false
 
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+[[bin]]
+name = "birthday_bot"
+path = "src/main.rs"
 
 [dependencies]
-async-tempfile = { version = "0.4.0" }
-chrono = { version = "0.4.31" }
-clap = { version = "4.4.10", features = ["derive"] }
-log = { version = "0.4" }
-pretty_env_logger = { version = "0.5.0" }
-regex = { version = "1.0" }
-serde = { version = "1.0", features = ["derive"] }
-serde_json = { version = "1.0" }
-teloxide = { version = "0.12", features = ["macros"] }
-tokio = { version =  "1.8", features = ["rt-multi-thread", "macros", "fs"] }
+chrono = { version = "0.4.42", default-features = false, features = ["std", "clock"] }
+chrono-tz = "0.10"
+clap = { version = "4.5", features = ["derive"] }
+csv = "1.3"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+governor = "0.10"
+rand = "0.9"
+secrecy = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+sqlx = { version = "0.8.6", default-features = false, features = ["sqlite", "runtime-tokio", "migrate", "derive"] }
+teloxide = { version = "=0.17.0", default-features = false, features = ["macros", "throttle", "rustls"] }
+thiserror = "2"
+tokio = { version = "1.48", features = ["rt-multi-thread", "macros", "signal", "time", "sync"] }
+toml = "0.8"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"] }
+unicode-segmentation = "1"
+
+[dev-dependencies]
+insta = "1"
+proptest = "1"
+tempfile = "3"
+tokio = { version = "1.48", features = ["rt-multi-thread", "macros", "signal", "time", "sync", "test-util"] }
+
+[profile.release]
+panic = "unwind"

@@ -1,0 +1,5 @@
+{
+  "user": {"id": 1, "is_bot": true, "first_name": "Test", "username": "test_bot"},
+  "status": "kicked",
+  "until_date": 0
+}

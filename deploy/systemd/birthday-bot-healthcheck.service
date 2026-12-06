@@ -1,0 +1,44 @@
+# External health loop of Birthday Bot v2, started by the timer. A failure
+# (also a stopped bot, which stops ticking) alerts the operator outside
+# Telegram. For Docker, install the docker.conf drop-in.
+
+[Unit]
+Description=Birthday Bot v2 external healthcheck
+OnFailure=birthday-bot-alert@%n.service
+
+[Service]
+Type=oneshot
+User=birthday_bot
+Group=birthday_bot
+UMask=0077
+ExecStart=/usr/local/bin/birthday_bot --config /etc/birthday_bot/config.toml healthcheck
+# A hung check is a failure too.
+TimeoutStartSec=30s
+
+# SQLite needs write access to the WAL index. "-" keeps the unit usable in
+# the docker variant, where the path is absent.
+ProtectSystem=strict
+ReadWritePaths=-/var/lib/birthday_bot
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+SyslogIdentifier=birthday_bot-healthcheck

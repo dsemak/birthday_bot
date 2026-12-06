@@ -1,0 +1,15 @@
+{
+  "update_id": 1,
+  "callback_query": {
+    "id": "cbq1",
+    "from": {"id": 7, "is_bot": false, "first_name": "Qwzxv", "language_code": "ru"},
+    "chat_instance": "ci",
+    "data": "v1:up",
+    "message": {
+      "message_id": 5,
+      "date": 1700000000,
+      "chat": {"id": -1001, "type": "supergroup", "title": "Group"},
+      "text": "menu"
+    }
+  }
+}

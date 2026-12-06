@@ -1,0 +1,10 @@
+{
+  "update_id": 1,
+  "chat_member": {
+    "chat": {"id": -100, "type": "group", "title": "Group"},
+    "from": {"id": 42, "is_bot": false, "first_name": "Qwzxv", "language_code": "en"},
+    "date": 1700000000,
+    "old_chat_member": {"user": {"id": 1, "is_bot": true, "first_name": "Test", "username": "test_bot"}, "status": "left"},
+    "new_chat_member": {"user": {"id": 1, "is_bot": true, "first_name": "Test", "username": "test_bot"}, "status": "member"}
+  }
+}

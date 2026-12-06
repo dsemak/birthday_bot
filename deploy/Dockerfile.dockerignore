@@ -1,0 +1,17 @@
+# Build-context allow-list for deploy/Dockerfile, so data and secrets never
+# reach the build context.
+*
+!Cargo.toml
+!Cargo.lock
+!README.md
+!src/
+!migrations/
+# Defence in depth even inside allowed directories.
+**/*.sqlite*
+**/*.db*
+**/backup*.json*
+**/report*.json*
+**/bot_token
+**/*.token
+**/.env
+**/.env.*

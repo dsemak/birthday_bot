@@ -1,0 +1,136 @@
+# CI of Birthday Bot.
+name: CI
+
+on:
+  push:
+    branches: ["master", "d.semak/v2"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Third-party actions are pinned to full commit SHAs and tools to exact
+# versions (supply chain); Dependabot (.github/dependabot.yml) proposes
+# updates.
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  RUST_BACKTRACE: "1"
+  # MSRV from Cargo.toml `rust-version`.
+  RUST_TOOLCHAIN: "1.92.0"
+
+jobs:
+  fmt:
+    name: rustfmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master as of 2026-11-21; toolchain set via `with`
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: rustfmt
+      - run: cargo fmt --all --check
+
+  clippy:
+    name: clippy and rustdoc (-D warnings)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master as of 2026-11-21; toolchain set via `with`
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - name: rustdoc (-D warnings)
+        run: cargo doc --locked --no-deps
+        env:
+          RUSTDOCFLAGS: "-D warnings"
+
+  test:
+    name: tests (incl. proptest)
+    runs-on: ubuntu-latest
+    env:
+      # More proptest cases than the local default of 256.
+      PROPTEST_CASES: "1024"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master as of 2026-11-21; toolchain set via `with`
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo test --locked --all-targets
+
+  audit:
+    name: cargo-audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master as of 2026-11-21; toolchain set via `with`
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: taiki-e/install-action@25f51f6b1bf4e18876107cece836f4f77ac17c8c # v2.90.7
+        with:
+          tool: cargo-audit@0.23.0
+      - run: cargo audit --deny warnings
+
+  machete:
+    name: cargo-machete (unused dependencies)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: taiki-e/install-action@25f51f6b1bf4e18876107cece836f4f77ac17c8c # v2.90.7
+        with:
+          tool: cargo-machete@0.10.1
+      - run: cargo machete
+
+  guards:
+    name: source guards (PII logging, is_chat, send_message, webhooks) and script tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master as of 2026-11-21; toolchain set via `with`
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - name: Self-test of the guard scripts
+        run: scripts/test-ci-checks.sh
+      - name: v1 import script tests (synthetic fixtures only)
+        run: python3 -m unittest scripts/test_import_v1.py
+      - name: No personal data in logging calls
+        run: scripts/check-pii-logging.sh src
+      - name: No is_chat, no send_message outside the builder, no global allows
+        run: scripts/check-forbidden-patterns.sh .
+      - name: Long polling only, no webhooks feature
+        run: scripts/check-no-webhooks.sh
+
+  docker:
+    name: docker image (build only, no push)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Validate docker-compose.yml
+        env:
+          BB_CONFIG_FILE: ${{ github.workspace }}/config.example.toml
+          BB_TOKEN_FILE: /dev/null
+        run: docker compose -f deploy/docker-compose.yml config --quiet
+      - name: Lint Dockerfile
+        run: docker build --check -f deploy/Dockerfile .
+      # Build only: the image is never pushed from CI (no registry login, no
+      # credentials in this job).
+      - name: Build image
+        env:
+          DOCKER_BUILDKIT: "1"
+        run: docker build -f deploy/Dockerfile -t birthday_bot:ci .
+      - name: Image runs as non-root
+        run: |
+          user=$(docker image inspect --format '{{.Config.User}}' birthday_bot:ci)
+          echo "image user: ${user}"
+          case "${user}" in
+            ""|0|0:*|root|root:*) echo "image runs as root" >&2; exit 1 ;;
+          esac

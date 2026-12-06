@@ -1,0 +1,10 @@
+{
+  "update_id": 1,
+  "message": {
+    "message_id": 1,
+    "date": 1700000000,
+    "chat": {"id": 42, "type": "private", "first_name": "Qwzxv"},
+    "from": {"id": 42, "is_bot": false, "first_name": "Qwzxv", "language_code": "ru"},
+    "text": "/start"
+  }
+}

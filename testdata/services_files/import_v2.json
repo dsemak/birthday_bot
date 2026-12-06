@@ -1,0 +1,8 @@
+{
+  "format": "birthday_bot",
+  "version": 2,
+  "birthdays": [
+    {"name": "Тестовый Персонаж", "date": "25-09", "year": 1990, "username": "test_user", "notes": null},
+    {"name": "Второй Персонаж", "date": "01.01"}
+  ]
+}

@@ -1,0 +1,15 @@
+# Schedule of the external health loop: every 5 minutes, first run 5 minutes
+# after activation, so a fresh bot has ticked. Not OnBootSec=: enabled after
+# boot it would fire at once and raise a false alert.
+
+[Unit]
+Description=Run the Birthday Bot v2 external healthcheck every 5 minutes
+
+[Timer]
+OnActiveSec=5min
+OnUnitActiveSec=5min
+AccuracySec=30s
+Unit=birthday-bot-healthcheck.service
+
+[Install]
+WantedBy=timers.target

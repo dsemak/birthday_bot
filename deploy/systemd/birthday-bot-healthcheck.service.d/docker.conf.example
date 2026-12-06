@@ -1,0 +1,18 @@
+# Docker variant of the external health loop.
+# Install as /etc/systemd/system/birthday-bot-healthcheck.service.d/docker.conf
+# when the bot runs from deploy/docker-compose.yml, then
+#   systemctl daemon-reload && systemctl enable --now birthday-bot-healthcheck.timer
+#
+# Runs `healthcheck` inside the container, so a missing container fails too.
+# Talking to the Docker daemon is root-equivalent, hence root.
+
+[Service]
+User=
+Group=
+ExecStart=
+ExecStart=/usr/bin/docker exec birthday_bot /usr/local/bin/birthday_bot --config /etc/birthday_bot/config.toml healthcheck
+PrivateNetwork=no
+RestrictAddressFamilies=AF_UNIX
+ReadWritePaths=/run/docker.sock
+# The docker CLI looks for ~/.docker/config.json; nothing is written there.
+ProtectHome=read-only

@@ -1,0 +1,29 @@
+# Operator alert for a failed Birthday Bot v2 unit (%i), started by
+# OnFailure=. The channel is set in /etc/birthday_bot/alert.env. Never uses
+# Telegram: the alert must arrive when the bot or Telegram is down.
+
+[Unit]
+Description=Notify the operator that %i failed
+
+[Service]
+Type=oneshot
+# Optional, so a missing channel still leaves a critical journal entry.
+EnvironmentFile=-/etc/birthday_bot/alert.env
+ExecStart=/usr/local/libexec/birthday_bot/notify-operator.sh %i
+# Throttle state.
+StateDirectory=birthday_bot-alert
+StateDirectoryMode=0700
+UMask=0077
+# Above the worst case of notify-operator.sh (~45 s).
+TimeoutStartSec=120s
+# Runs as root to read the journal; `full`, not `strict`, so a local MTA can
+# still write under /var/spool.
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+SyslogIdentifier=birthday_bot-alert

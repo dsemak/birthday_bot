@@ -1,0 +1,6 @@
+{
+  "message_id": 1,
+  "date": 1700000000,
+  "chat": {"id": -100200300, "type": "supergroup", "title": "Test group"},
+  "text": "/list"
+}

@@ -1,0 +1,8 @@
+# Weekly update proposals for the SHA-pinned GitHub Actions of CI.
+# Cargo dependencies are updated by hand.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

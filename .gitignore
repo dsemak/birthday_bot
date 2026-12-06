@@ -1,2 +1,26 @@
 /target
 /token.txt
+
+# Production data and its working copies never enter the repository.
+# `*.sqlite*` / `*.db*` also cover `*.sqlite3`, WAL/SHM/journal side files and
+# manual copies (`.bak`, `.gz`, `.tmp`).
+*.sqlite*
+*.db*
+backup*.json*
+report*.json*
+archive/
+*.age
+*.gpg
+
+# Secrets: only config.example.toml lives in the repository.
+bot_token
+*.token
+.env
+.env.*
+
+# Synthetic fixtures are allowed even when their names match the masks above;
+# SQLite side files are still ignored.
+!/testdata/**
+/testdata/**/*-wal
+/testdata/**/*-shm
+/testdata/**/*-journal
